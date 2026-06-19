@@ -22,10 +22,3 @@ export function getSupabase(): SupabaseClient {
 }
 
 export const ENTRIES_TABLE = "entries";
-
-// The app uses a single account. Supabase auth needs an email, but the user only
-// ever types a password — this fixed email is used behind the scenes. It is not a
-// secret (the password is what protects the data). Create a Supabase user with
-// EXACTLY this email, then the password you set becomes the app's login password.
-export const LOGIN_EMAIL =
-  process.env.NEXT_PUBLIC_LOGIN_EMAIL || "tracker@hourstracker.app";

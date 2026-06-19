@@ -30,14 +30,9 @@ function loadEnv() {
 loadEnv();
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-// The database is locked to logged-in users, so the public key can't read it.
-// Backups run with the secret (service-role) key, which bypasses RLS. This key
-// lives only in .env.local (gitignored) and never reaches the browser.
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (!URL || !KEY) {
-  console.error(
-    "[backup] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local — aborting."
-  );
+  console.error("[backup] Missing Supabase env vars in .env.local — aborting.");
   process.exit(1);
 }
 

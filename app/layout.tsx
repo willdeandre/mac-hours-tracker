@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import NavBar from "@/components/NavBar";
-import { AuthProvider } from "@/components/AuthProvider";
-import AuthGate from "@/components/AuthGate";
+import { LockProvider } from "@/components/LockProvider";
+import PasswordGate from "@/components/PasswordGate";
 
 export const metadata: Metadata = {
   title: "Clinical Hours Tracker",
@@ -17,14 +17,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <AuthProvider>
+        <LockProvider>
           <div className="min-h-full">
             <NavBar />
             <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6">
-              <AuthGate>{children}</AuthGate>
+              <PasswordGate>{children}</PasswordGate>
             </main>
           </div>
-        </AuthProvider>
+        </LockProvider>
       </body>
     </html>
   );

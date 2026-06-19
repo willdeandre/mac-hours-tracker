@@ -1,26 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { getSupabase, LOGIN_EMAIL } from "@/lib/supabase";
+import { useLock } from "./LockProvider";
 
-export default function LoginForm() {
+export default function PasswordGate({ children }: { children: React.ReactNode }) {
+  const { ready, unlocked, unlock } = useLock();
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  if (!ready) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-brand" />
+      </div>
+    );
+  }
+
+  if (unlocked) return <>{children}</>;
+
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setBusy(true);
-    const { error } = await getSupabase().auth.signInWithPassword({
-      email: LOGIN_EMAIL,
-      password,
-    });
-    if (error) {
-      setError("Incorrect password. Please try again.");
-      setBusy(false);
+    if (!unlock(password)) {
+      setError(true);
+      setPassword("");
     }
-    // On success, the auth listener swaps in the app — no further action needed.
   }
 
   return (
@@ -33,10 +36,8 @@ export default function LoginForm() {
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
           </span>
-          <h1 className="text-lg font-bold text-slate-900">Sign in</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            This tracker is private. Please log in to continue.
-          </p>
+          <h1 className="text-lg font-bold text-slate-900">Enter password</h1>
+          <p className="mt-1 text-sm text-slate-500">This tracker is private.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -46,23 +47,25 @@ export default function LoginForm() {
             autoFocus
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError(false);
+            }}
             placeholder="Password"
             className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
 
           {error && (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
+              Incorrect password. Please try again.
             </p>
           )}
 
           <button
             type="submit"
-            disabled={busy}
-            className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-soft disabled:opacity-60"
+            className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-soft"
           >
-            {busy ? "Signing in…" : "Sign in"}
+            Unlock
           </button>
         </form>
       </div>

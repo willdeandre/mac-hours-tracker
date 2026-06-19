@@ -27,49 +27,34 @@ You need a free Supabase project for storage (data persists and syncs across dev
 1. Go to [supabase.com](https://supabase.com) and create a free project.
 2. In the Supabase dashboard, open **SQL Editor → New query**.
 3. Paste the entire contents of [`supabase/schema.sql`](supabase/schema.sql) and **Run**.
-   This creates the `entries` table with a locked, owner-only security policy. (The
-   public repo ships **no** seed data, since the original entries contain private notes.)
+   This creates the `entries` table. (The public repo ships **no** seed data, since the
+   original entries contain private notes.)
 
-### 2. Create the login account (the password)
-
-The app is private — one account, password-only login. The password lives in
-Supabase, not in the code.
-
-- In Supabase: **Authentication → Users → Add user**. Use email
-  **`tracker@hourstracker.app`** (must match `NEXT_PUBLIC_LOGIN_EMAIL`), set the
-  password you want, and check **Auto Confirm User**.
-- Then turn off public sign-ups: **Authentication → Sign In / Providers → Email →**
-  disable *"Allow new users to sign up."*
-
-> Alternative: put your `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and run
-> `npm run create-user <password>` — it creates/updates the account for you.
-
-### 3. Set your environment variables
+### 2. Set your environment variables
 
 In Supabase: **Project Settings → API Keys**. Copy into `.env.local`
 (`cp .env.local.example .env.local`):
 
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 - **Publishable** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `NEXT_PUBLIC_LOGIN_EMAIL` → `tracker@hourstracker.app`
-- **Secret** key → `SUPABASE_SERVICE_ROLE_KEY` (only for local backups; never in Vercel)
+- `NEXT_PUBLIC_APP_PASSWORD` → the front-end gate password (defaults to `tulsa`)
 
-### 4. Run locally
+### 3. Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the printed URL (e.g. http://localhost:3000) and log in with your password.
+Open the printed URL (e.g. http://localhost:3000) and enter the password to unlock.
 
 ## Deploy to Vercel
 
 1. Push this folder to a GitHub repo.
 2. In [vercel.com](https://vercel.com), **Add New → Project**, and import the repo.
 3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_LOGIN_EMAIL` (same values as
-   `.env.local`). Do **not** add the secret key — it's only for local backups.
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_APP_PASSWORD` (same values as
+   `.env.local`).
 4. **Deploy.** That's it — it's live.
 
 > If you skip the env vars, the app still builds and runs but shows a friendly
@@ -153,19 +138,15 @@ Pinned to Next.js `14.2.35`. `npm audit` flags several Next advisories whose onl
 (next/image optimizer, middleware/i18n, SSR of untrusted input). Safe to upgrade
 later if desired.
 
-## Security
+## Security — read this
 
-The app requires a login (password-only; one fixed account email behind the scenes),
-and the database is locked with a **Row Level Security policy scoped to that one
-account's email** — so the private notes are unreadable to anyone hitting the API
-without the password. The publishable key in the browser can't read or write the
-data on its own.
+The app is gated by a **front-end password** (`NEXT_PUBLIC_APP_PASSWORD`, default
+`tulsa`). This is a **soft UI lock, not real security**:
 
-- Account email: `tracker@hourstracker.app` (see `NEXT_PUBLIC_LOGIN_EMAIL`). The
-  email isn't a secret; the password is what protects the data.
-- The matching policy lives in [`supabase/schema.sql`](supabase/schema.sql) (fresh
-  setups) and [`supabase/auth-lockdown.sql`](supabase/auth-lockdown.sql) (to lock an
-  existing database without wiping it).
-- Keep public sign-ups disabled in Supabase Auth.
-- The **secret key** is only ever used by the local backup script and must never be
-  committed or added to Vercel.
+- The password ships in the browser bundle, and the Supabase database uses an open
+  policy reachable with the publishable key. A technical person could still read the
+  data directly. It stops casual viewing — nothing more.
+- So treat the data as effectively semi-public. Keep the deployed URL private.
+- If you ever need the private notes to be genuinely unreadable online, switch to
+  **Supabase Auth** with a row-level-security policy (that path was scaffolded once
+  and can be restored), or keep the app local instead of deploying it.

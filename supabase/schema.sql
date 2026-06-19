@@ -26,21 +26,14 @@ create table public.entries (
 create index entries_date_idx on public.entries (entry_date);
 create index entries_status_idx on public.entries (status);
 
--- Row Level Security: only signed-in users can read or write. This keeps the
--- data (including private notes) unreadable to anyone hitting the public API
--- without a valid login. Create a user in Supabase Auth, then log in via the app.
+-- This is a private personal tracker behind a front-end password gate. RLS is on
+-- with an open policy so the public (publishable) key can read/write. The app's
+-- "tulsa" password gate is a soft UI lock, not database-level security.
 alter table public.entries enable row level security;
 
 drop policy if exists "allow all" on public.entries;
-drop policy if exists "authenticated access" on public.entries;
-drop policy if exists "owner only" on public.entries;
--- Only the single owner account (by email) can read/write. Must match
--- NEXT_PUBLIC_LOGIN_EMAIL in the app.
-create policy "owner only" on public.entries
-  for all
-  to authenticated
-  using ((auth.jwt() ->> 'email') = 'tracker@hourstracker.app')
-  with check ((auth.jwt() ->> 'email') = 'tracker@hourstracker.app');
+create policy "allow all" on public.entries
+  for all using (true) with check (true);
 
 -- ---- Seeding ----
 -- This public repo ships with no seed data on purpose (the original entries

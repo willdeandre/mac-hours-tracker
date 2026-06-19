@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "seed": "node scripts/seed.mjs",
-    "backup": "node scripts/backup.mjs",
-    "create-user": "node scripts/create-user.mjs"
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
