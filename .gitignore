@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.env
+.env.local
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+# Private data — contains real clinical activity notes. Never commit.
+Copy of Utah MAC Clinical Supervision Tracker.xlsx
+*.xlsx
+supabase/seed.json
+seed.json
