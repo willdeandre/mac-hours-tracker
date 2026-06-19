@@ -26,33 +26,50 @@ You need a free Supabase project for storage (data persists and syncs across dev
 
 1. Go to [supabase.com](https://supabase.com) and create a free project.
 2. In the Supabase dashboard, open **SQL Editor → New query**.
-3. Paste the entire contents of [`supabase/schema.sql`](supabase/schema.sql) and click
-   **Run**. This creates the `entries` table **and** loads the 24 existing entries
-   from the spreadsheet (so the dashboard starts at 53 hours).
+3. Paste the entire contents of [`supabase/schema.sql`](supabase/schema.sql) and **Run**.
+   This creates the `entries` table with a locked, owner-only security policy. (The
+   public repo ships **no** seed data, since the original entries contain private notes.)
 
-### 2. Get your keys
+### 2. Create the login account (the password)
 
-In Supabase: **Project Settings → API**. Copy:
+The app is private — one account, password-only login. The password lives in
+Supabase, not in the code.
+
+- In Supabase: **Authentication → Users → Add user**. Use email
+  **`tracker@hourstracker.app`** (must match `NEXT_PUBLIC_LOGIN_EMAIL`), set the
+  password you want, and check **Auto Confirm User**.
+- Then turn off public sign-ups: **Authentication → Sign In / Providers → Email →**
+  disable *"Allow new users to sign up."*
+
+> Alternative: put your `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and run
+> `npm run create-user <password>` — it creates/updates the account for you.
+
+### 3. Set your environment variables
+
+In Supabase: **Project Settings → API Keys**. Copy into `.env.local`
+(`cp .env.local.example .env.local`):
 
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
-- **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- **Publishable** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_LOGIN_EMAIL` → `tracker@hourstracker.app`
+- **Secret** key → `SUPABASE_SERVICE_ROLE_KEY` (only for local backups; never in Vercel)
 
-### 3. Run locally
+### 4. Run locally
 
 ```bash
-cp .env.local.example .env.local   # then paste your URL + anon key into it
 npm install
 npm run dev
 ```
 
-Open the printed URL (e.g. http://localhost:3000).
+Open the printed URL (e.g. http://localhost:3000) and log in with your password.
 
 ## Deploy to Vercel
 
 1. Push this folder to a GitHub repo.
 2. In [vercel.com](https://vercel.com), **Add New → Project**, and import the repo.
-3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (same values as `.env.local`).
+3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_LOGIN_EMAIL` (same values as
+   `.env.local`). Do **not** add the secret key — it's only for local backups.
 4. **Deploy.** That's it — it's live.
 
 > If you skip the env vars, the app still builds and runs but shows a friendly
@@ -69,14 +86,15 @@ activity:
 | `category` | Which goal it counts toward (Direct Client Care, etc.) |
 | `activity` | What was done (Individual Therapy, Documentation, …) |
 | `hours` | Number of hours |
-| `is_group` / `is_supervision` | Tags |
 | `notes` | Free text |
-| `status` | `logged` (counts toward goals) or `scheduled` (a future plan) |
 
-- The **dashboard totals** are just the sum of `logged` hours per category. The grand
-  **Total** is every logged hour.
+- **Completed vs. scheduled is derived from the date:** an entry dated today or
+  earlier is **completed**; anything dated after today is **scheduled**. A scheduled
+  item automatically becomes completed once its date arrives.
+- The **dashboard totals** sum only completed hours per category. The grand **Total**
+  is every completed hour.
 - **Scheduled** items show on future calendar days but do **not** count toward goals
-  until you open them and choose **Mark as done**.
+  yet. Cancel one anytime from the calendar if a plan falls through.
 
 ## CSV export
 
@@ -135,9 +153,19 @@ Pinned to Next.js `14.2.35`. `npm audit` flags several Next advisories whose onl
 (next/image optimizer, middleware/i18n, SSR of untrusted input). Safe to upgrade
 later if desired.
 
-## Security note
+## Security
 
-This is a private personal tracker, so the database uses an open row-level-security
-policy (anyone with the anon key + URL can read/write). Keep the deployed URL
-private. If you ever want multiple users with logins, replace the open policy in
-`schema.sql` with Supabase Auth-scoped policies.
+The app requires a login (password-only; one fixed account email behind the scenes),
+and the database is locked with a **Row Level Security policy scoped to that one
+account's email** — so the private notes are unreadable to anyone hitting the API
+without the password. The publishable key in the browser can't read or write the
+data on its own.
+
+- Account email: `tracker@hourstracker.app` (see `NEXT_PUBLIC_LOGIN_EMAIL`). The
+  email isn't a secret; the password is what protects the data.
+- The matching policy lives in [`supabase/schema.sql`](supabase/schema.sql) (fresh
+  setups) and [`supabase/auth-lockdown.sql`](supabase/auth-lockdown.sql) (to lock an
+  existing database without wiping it).
+- Keep public sign-ups disabled in Supabase Auth.
+- The **secret key** is only ever used by the local backup script and must never be
+  committed or added to Vercel.
