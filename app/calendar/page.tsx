@@ -252,7 +252,12 @@ function EntryChip({ entry, onClick }: { entry: Entry; onClick: () => void }) {
           </span>
         )}
       </div>
-      <div className="truncate">{entry.activity || entry.category}</div>
+      <div className="truncate font-medium">{entry.activity || entry.category}</div>
+      {entry.notes && (
+        <div className="mt-0.5 line-clamp-3 text-[11px] font-normal leading-snug opacity-80">
+          {entry.notes}
+        </div>
+      )}
     </button>
   );
 }
